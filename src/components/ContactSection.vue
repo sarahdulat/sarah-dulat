@@ -2,13 +2,11 @@
 import { defineComponent } from 'vue'
 
 import { openAnalyticsPreferences } from '../lib/analytics'
-import AmbientGlow from './AmbientGlow.vue'
 import PortfolioLink from './PortfolioLink.vue'
 
 export default defineComponent({
   name: 'ContactSection',
   components: {
-    AmbientGlow,
     PortfolioLink,
   },
   data() {
@@ -72,7 +70,6 @@ export default defineComponent({
 
 <template>
   <footer id="contact" class="contact-section" aria-labelledby="contact-heading">
-    <AmbientGlow placement="footer" />
     <h2 id="contact-heading">Have something in mind?</h2>
     <div class="contact-copy">
       <p>I’m open to full-time roles, as well as contract and project-based work.</p>

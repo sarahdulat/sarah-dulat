@@ -2,24 +2,95 @@
 import type { PropType } from 'vue'
 import { defineComponent } from 'vue'
 
-type GlowPlacement = 'hero' | 'footer'
+type GlowVariant = 'filled' | 'iridescent'
+
+const heroContours = [
+  {
+    name: 'mirrored-b',
+    outline:
+      'M204 17 H111 C60 17 27 34 27 66 C27 88 45 102 76 109 C42 115 17 131 17 159 C17 191 53 207 109 207 H204 Q218 207 218 193 V31 Q218 17 204 17 Z',
+  },
+  {
+    name: 'd',
+    outline:
+      'M33 19 H98 C174 19 224 55 224 111 C224 169 175 205 98 205 H33 Q19 205 19 191 V33 Q19 19 33 19 Z',
+  },
+]
+const colorBands = ['gold', 'coral', 'lavender']
 
 export default defineComponent({
   name: 'AmbientGlow',
+  setup() {
+    return { colorBands, heroContours }
+  },
   props: {
-    placement: {
-      type: String as PropType<GlowPlacement>,
-      default: 'hero',
+    variant: {
+      type: String as PropType<GlowVariant>,
+      default: 'filled',
+    },
+  },
+  mounted() {
+    if (this.variant !== 'iridescent') return
+
+    const host = (this.$el as HTMLElement).parentElement
+    host?.addEventListener('pointermove', this.moveContours)
+    host?.addEventListener('pointerleave', this.resetContours)
+  },
+  beforeUnmount() {
+    const host = (this.$el as HTMLElement).parentElement
+    host?.removeEventListener('pointermove', this.moveContours)
+    host?.removeEventListener('pointerleave', this.resetContours)
+  },
+  methods: {
+    moveContours(event: PointerEvent) {
+      if (event.pointerType !== 'mouse') return
+
+      const host = event.currentTarget as HTMLElement
+      const { left, top, width, height } = host.getBoundingClientRect()
+      const x = (event.clientX - left) / width
+      const y = (event.clientY - top) / height - 0.5
+      const style = (this.$el as HTMLElement).style
+
+      style.setProperty('--pointer-x', String(x))
+      style.setProperty('--pointer-y', String(y))
+    },
+    resetContours() {
+      const style = (this.$el as HTMLElement).style
+      style.removeProperty('--pointer-x')
+      style.removeProperty('--pointer-y')
     },
   },
 })
 </script>
 
 <template>
-  <div class="ambient-glow" :class="`ambient-glow--${placement}`" aria-hidden="true">
-    <span class="glow glow-coral"></span>
-    <span class="glow glow-lavender"></span>
-    <span class="glow glow-gold"></span>
+  <div
+    class="ambient-glow"
+    :class="variant === 'iridescent' ? 'ambient-glow--iridescent' : 'ambient-glow--hero'"
+    aria-hidden="true"
+  >
+    <template v-if="variant === 'iridescent'">
+      <svg
+        v-for="contour in heroContours"
+        :key="contour.name"
+        class="contour"
+        :class="`contour-${contour.name}`"
+        viewBox="0 0 240 222"
+        preserveAspectRatio="none"
+      >
+        <path
+          v-for="band in colorBands"
+          :key="band"
+          :class="`contour-band--${band}`"
+          :d="contour.outline"
+        />
+      </svg>
+    </template>
+    <template v-else>
+      <span class="glow glow-coral"></span>
+      <span class="glow glow-lavender"></span>
+      <span class="glow glow-gold"></span>
+    </template>
   </div>
 </template>
 
@@ -35,6 +106,89 @@ export default defineComponent({
   right: -10vw;
   bottom: -5%;
   left: 26%;
+}
+
+.ambient-glow--iridescent {
+  inset: 0;
+}
+
+.contour {
+  --band-width: clamp(17px, 2.3vw, 30px);
+  --contour-peek: clamp(105px, 14vw, 240px);
+  position: absolute;
+  width: var(--contour-width);
+  overflow: visible;
+  fill: none;
+  transform: rotate(var(--contour-angle));
+}
+
+.contour path {
+  vector-effect: non-scaling-stroke;
+}
+
+.contour-band--gold {
+  stroke: #ffda83;
+  stroke-width: calc(var(--band-width) * 4.25);
+  filter: blur(12px);
+}
+
+.contour-band--coral {
+  stroke: #f3aa9f;
+  stroke-width: calc(var(--band-width) * 2.75);
+  filter: blur(4px);
+}
+
+.contour-band--lavender {
+  fill: var(--color-background);
+  stroke: #cbb9ee;
+  stroke-width: calc(var(--band-width) * 1.15);
+  paint-order: stroke fill;
+  filter: blur(3px);
+}
+
+.contour-mirrored-b {
+  --contour-angle: -8deg;
+  --contour-width: min(82%, 1240px);
+  top: 37%;
+  right: calc(var(--contour-peek) - var(--contour-width));
+  height: clamp(340px, 65svh, 610px);
+  transform-origin: left center;
+}
+
+.contour-d {
+  --contour-angle: 11deg;
+  --contour-width: min(68%, 1040px);
+  bottom: -18%;
+  left: calc(var(--contour-peek) - var(--contour-width));
+  height: clamp(300px, 56svh, 510px);
+  opacity: 0.7;
+  transform-origin: right center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .contour {
+    transition:
+      translate 500ms ease-out,
+      scale 420ms ease-out;
+  }
+
+  .contour-mirrored-b {
+    translate: calc((var(--pointer-x, 0.5) - 0.5) * 44px) calc(var(--pointer-y, 0) * 24px);
+    scale: calc(1 + (var(--pointer-x, 0.5) - 0.5) * 0.26) calc(1 + var(--pointer-y, 0) * 0.3);
+    animation: contour-drift 30s ease-in-out infinite alternate;
+  }
+
+  .contour-d {
+    translate: calc((0.5 - var(--pointer-x, 0.5)) * 28px) calc(var(--pointer-y, 0) * -34px);
+    scale: calc(1 + var(--pointer-y, 0) * 0.28) calc(1 + (0.5 - var(--pointer-x, 0.5)) * 0.24);
+    animation: contour-drift 36s ease-in-out infinite alternate-reverse;
+  }
+}
+
+@keyframes contour-drift {
+  to {
+    transform: translate3d(3%, -3%, 0) rotate(calc(var(--contour-angle) + 5deg)) scale(1.03);
+  }
 }
 
 .glow {
@@ -74,39 +228,6 @@ export default defineComponent({
   animation: gold-drift 31s ease-in-out infinite alternate;
 }
 
-.ambient-glow--footer {
-  top: 0;
-  right: 38%;
-  bottom: -55%;
-  left: -18vw;
-}
-
-.ambient-glow--footer .glow {
-  filter: blur(64px);
-  opacity: 0.4;
-}
-
-.ambient-glow--footer .glow-coral {
-  top: 8%;
-  left: 0;
-  width: min(58vw, 768px);
-  height: min(36vw, 480px);
-}
-
-.ambient-glow--footer .glow-lavender {
-  top: 24%;
-  right: 2%;
-  width: min(42vw, 560px);
-  height: min(30vw, 400px);
-}
-
-.ambient-glow--footer .glow-gold {
-  right: 8%;
-  bottom: -12%;
-  width: min(46vw, 608px);
-  height: min(30vw, 400px);
-}
-
 @keyframes coral-drift {
   to {
     transform: translate3d(5%, -4%, 0) scale(1.04);
@@ -126,6 +247,22 @@ export default defineComponent({
 }
 
 @media (max-width: 768px) {
+  .contour {
+    --contour-peek: clamp(65px, 14vw, 105px);
+  }
+
+  .contour-mirrored-b {
+    --contour-width: min(97%, 620px);
+    top: 46%;
+    height: clamp(245px, 87vw, 430px);
+  }
+
+  .contour-d {
+    --contour-width: min(88%, 550px);
+    bottom: -23%;
+    height: clamp(220px, 74vw, 370px);
+  }
+
   .ambient-glow--hero {
     top: 24%;
     right: -74%;
@@ -156,29 +293,6 @@ export default defineComponent({
     bottom: -3%;
     width: 104vw;
     height: 78vw;
-  }
-
-  .ambient-glow--footer {
-    top: 18%;
-    right: -25%;
-    bottom: -35%;
-    left: -58%;
-  }
-
-  .ambient-glow--footer .glow {
-    filter: blur(48px);
-    opacity: 0.34;
-  }
-
-  .ambient-glow--footer .glow-coral {
-    width: 130vw;
-    height: 92vw;
-  }
-
-  .ambient-glow--footer .glow-lavender,
-  .ambient-glow--footer .glow-gold {
-    width: 105vw;
-    height: 75vw;
   }
 }
 

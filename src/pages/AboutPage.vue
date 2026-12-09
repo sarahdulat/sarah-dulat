@@ -64,12 +64,13 @@ export default defineComponent({
             <p>
               I’m a first-generation American, born and raised in Chicago. I studied Art &amp; Art
               History at DePaul University, choosing art over computer science because I wanted to
-              stay close to the creative side of the web.
+              stay on the creative side of the web.
             </p>
             <p>
               After college, I moved to New York City, where I spent nine years building my career.
               I started in graphic and production design before completing a coding bootcamp in 2016
-              and landing my first professional front-end development role at Reorg.
+              and landing my first professional front-end development role at <a href="https://octus.com/">Reorg</a>
+              (now Octus).
             </p>
             <p>
               Every role since has embraced both sides of my background. Eventually, I realized I

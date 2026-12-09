@@ -59,11 +59,13 @@ describe('portfolio home', () => {
     expect(wrapper.findAll('.portfolio-link--utility')).toHaveLength(8)
   })
 
-  it('reuses the ambient glow in the hero and footer', () => {
+  it('places the outlined initials on the page background', () => {
     const wrapper = mount(HomePage)
 
-    expect(wrapper.findAll('.ambient-glow')).toHaveLength(2)
-    expect(wrapper.find('.ambient-glow--footer').exists()).toBe(true)
+    expect(wrapper.findAll('.ambient-glow--iridescent')).toHaveLength(1)
+    expect(wrapper.find('.hero-background.ambient-glow--iridescent').exists()).toBe(true)
+    expect(wrapper.find('.hero .ambient-glow').exists()).toBe(false)
+    expect(wrapper.find('footer .ambient-glow').exists()).toBe(false)
   })
 
   it('provides useful secondary footer actions', async () => {
