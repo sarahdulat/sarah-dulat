@@ -2,6 +2,7 @@
 import type { PropType } from 'vue'
 import { defineComponent } from 'vue'
 
+import { caseStudyRoute } from '../router/caseStudyRoute'
 import type { CaseStudy } from '../types/caseStudy'
 import ContactSection from './ContactSection.vue'
 import EditorialFigure from './EditorialFigure.vue'
@@ -16,7 +17,11 @@ export default defineComponent({
     InteriorHero,
     PortfolioLink,
   },
+  setup() {
+    return { caseStudyRoute }
+  },
   props: {
+    workSamples: Boolean,
     caseStudy: {
       type: Object as PropType<CaseStudy>,
       required: true,
@@ -31,70 +36,106 @@ export default defineComponent({
 
 <template>
   <main id="top" class="case-study-page">
-    <InteriorHero labelledby="case-study-title">
+    <InteriorHero labelledby="case-study-title" :work-samples="workSamples">
       <p class="section-label">Case study</p>
       <h1 id="case-study-title">{{ caseStudy.title }}</h1>
       <p class="summary">{{ caseStudy.summary }}</p>
       <p v-if="caseStudy.eyebrow" class="project-meta">{{ caseStudy.eyebrow }}</p>
-      <div class="intro-links">
-        <PortfolioLink v-if="caseStudy.liveUrl" :href="caseStudy.liveUrl" variant="utility" icon="external" external>
+      <div v-if="!workSamples" class="intro-links">
+        <PortfolioLink
+          v-if="caseStudy.liveUrl"
+          :href="caseStudy.liveUrl"
+          variant="utility"
+          icon="external"
+          external
+        >
           Visit live site
         </PortfolioLink>
-        <PortfolioLink v-if="caseStudy.figmaUrl" :href="caseStudy.figmaUrl" variant="utility" icon="external" external>
+        <PortfolioLink
+          v-if="caseStudy.figmaUrl"
+          :href="caseStudy.figmaUrl"
+          variant="utility"
+          icon="external"
+          external
+        >
           View designs in Figma
         </PortfolioLink>
       </div>
     </InteriorHero>
 
-    <EditorialFigure hero :alignment="caseStudy.heroFigure.alignment" :width="caseStudy.heroFigure.width"
-      :image="caseStudy.heroFigure.image" :label="caseStudy.heroFigure.label"
-      :accessible-label="caseStudy.heroFigure.accessibleLabel" :caption="caseStudy.heroFigure.caption" />
+    <EditorialFigure
+      hero
+      :alignment="caseStudy.heroFigure.alignment"
+      :width="caseStudy.heroFigure.width"
+      :image="caseStudy.heroFigure.image"
+      :label="caseStudy.heroFigure.label"
+      :accessible-label="caseStudy.heroFigure.accessibleLabel"
+      :caption="caseStudy.heroFigure.caption"
+    />
 
     <article class="case-study-article" :aria-label="`${caseStudy.title} case study`">
       <template v-for="(block, index) in caseStudy.blocks" :key="`${block.type}-${index}`">
-        <div v-if="block.type === 'copy'" class="article-copy" :class="{
-          'article-copy--offset': block.offset,
-          'article-copy--with-embed': block.embed,
-          'article-copy--with-side-figure': block.sideFigure,
-        }">
+        <div
+          v-if="block.type === 'copy'"
+          class="article-copy"
+          :class="{
+            'article-copy--offset': block.offset,
+            'article-copy--with-side-figure': block.sideFigure,
+          }"
+        >
           <div class="article-copy-content">
             <h2 v-if="block.heading">{{ block.heading }}</h2>
             <p v-for="paragraph in block.paragraphs" :key="paragraph">{{ paragraph }}</p>
             <div v-if="block.links?.length" class="article-links">
-              <PortfolioLink v-for="link in block.links" :key="link.href" :href="link.href" variant="utility"
-                icon="external" external>
+              <PortfolioLink
+                v-for="link in block.links"
+                :key="link.href"
+                :href="link.href"
+                variant="utility"
+                icon="external"
+                external
+              >
                 {{ link.label }}
               </PortfolioLink>
             </div>
           </div>
-          <figure v-if="block.embed" class="article-embed">
-            <div class="article-embed-frame" :style="{ aspectRatio: `${block.embed.width} / ${block.embed.height}` }">
-              <iframe :src="block.embed.src" :title="block.embed.title" loading="lazy" allowfullscreen
-                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"
-                referrerpolicy="strict-origin-when-cross-origin" />
-            </div>
-            <figcaption v-if="block.embed.caption">{{ block.embed.caption }}</figcaption>
-          </figure>
           <div v-if="block.sideFigure" class="article-side-figure">
-            <EditorialFigure alignment="center" width="small" :image="block.sideFigure.image"
-              :label="block.sideFigure.label" :accessible-label="block.sideFigure.accessibleLabel"
-              :caption="block.sideFigure.caption" />
+            <EditorialFigure
+              alignment="center"
+              width="small"
+              :image="block.sideFigure.image"
+              :label="block.sideFigure.label"
+              :accessible-label="block.sideFigure.accessibleLabel"
+              :caption="block.sideFigure.caption"
+            />
           </div>
         </div>
 
-        <EditorialFigure v-else :alignment="block.alignment" :width="block.width" :image="block.image"
-          :label="block.label" :accessible-label="block.accessibleLabel" :caption="block.caption" />
+        <EditorialFigure
+          v-else
+          :alignment="block.alignment"
+          :width="block.width"
+          :image="block.image"
+          :label="block.label"
+          :accessible-label="block.accessibleLabel"
+          :caption="block.caption"
+        />
       </template>
     </article>
 
     <section class="next-project" aria-labelledby="next-project-label">
       <p id="next-project-label" class="section-label">Next project</p>
-      <PortfolioLink class="next-project-link" :href="`/case-studies/${nextProject.slug}`" variant="cta" icon="arrow">
+      <PortfolioLink
+        class="next-project-link"
+        :to="caseStudyRoute(nextProject.slug, workSamples)"
+        variant="cta"
+        icon="arrow"
+      >
         {{ nextProject.title }}
       </PortfolioLink>
     </section>
 
-    <ContactSection />
+    <ContactSection v-if="!workSamples" />
   </main>
 </template>
 
@@ -161,14 +202,6 @@ h1 {
   margin-left: 16%;
 }
 
-.article-copy--with-embed {
-  display: grid;
-  grid-template-columns: minmax(0, 680px) 267px;
-  gap: var(--space-6);
-  align-items: start;
-  max-width: 1040px;
-}
-
 .article-copy--with-side-figure {
   display: grid;
   grid-template-columns: minmax(0, 680px) minmax(280px, 360px);
@@ -179,32 +212,6 @@ h1 {
 
 .article-copy-content {
   min-width: 0;
-}
-
-.article-embed {
-  width: 267px;
-  max-width: 100%;
-  margin: 0;
-}
-
-.article-embed-frame {
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: 24px;
-  background: var(--color-placeholder);
-}
-
-.article-embed-frame iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-.article-embed figcaption {
-  margin-top: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: 14px;
 }
 
 .article-side-figure {
@@ -269,18 +276,9 @@ h1 {
     margin-left: 0;
   }
 
-  .article-copy--with-embed {
-    grid-template-columns: 1fr;
-    gap: var(--space-5);
-  }
-
   .article-copy--with-side-figure {
     grid-template-columns: 1fr;
     gap: var(--space-5);
-  }
-
-  .article-embed {
-    width: min(100%, 267px);
   }
 
   .next-project {

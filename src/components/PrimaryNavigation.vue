@@ -25,6 +25,10 @@ export default defineComponent({
       type: Boolean,
       default: false,
     },
+    showContact: {
+      type: Boolean,
+      default: true,
+    },
   },
 })
 </script>
@@ -38,8 +42,10 @@ export default defineComponent({
     <PortfolioLink :href="workHref" variant="nav">Work</PortfolioLink>
     <span aria-hidden="true">/</span>
     <PortfolioLink :href="aboutHref" variant="nav">About</PortfolioLink>
-    <span aria-hidden="true">/</span>
-    <PortfolioLink :href="contactHref" variant="nav">Contact</PortfolioLink>
+    <template v-if="showContact">
+      <span aria-hidden="true">/</span>
+      <PortfolioLink :href="contactHref" variant="nav">Contact</PortfolioLink>
+    </template>
   </nav>
 </template>
 

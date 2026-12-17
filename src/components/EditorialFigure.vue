@@ -2,10 +2,12 @@
 import { defineComponent } from 'vue'
 import type { PropType } from 'vue'
 
-import type { FigureAlignment, FigureWidth, ResponsiveImage } from '../types/caseStudy'
+import type { FigureAlignment, FigureWidth, ResponsiveImage as ImageData } from '../types/caseStudy'
+import ResponsiveImage from './ResponsiveImage.vue'
 
 export default defineComponent({
   name: 'EditorialFigure',
+  components: { ResponsiveImage },
   props: {
     label: {
       type: String,
@@ -20,7 +22,7 @@ export default defineComponent({
       required: true,
     },
     image: {
-      type: Object as PropType<ResponsiveImage>,
+      type: Object as PropType<ImageData>,
       default: undefined,
     },
     alignment: {
@@ -37,9 +39,6 @@ export default defineComponent({
     },
   },
   computed: {
-    imageSrcset(): string | undefined {
-      return this.image?.srcset.map(({ src, width }) => `${src} ${width}w`).join(', ')
-    },
     imageSizes(): string {
       const maximumWidths: Record<FigureWidth, number> = {
         small: 640,
@@ -64,18 +63,14 @@ export default defineComponent({
       { 'editorial-figure--hero': hero },
     ]"
   >
-    <img
+    <ResponsiveImage
       v-if="image"
       class="project-image"
-      :src="image.src"
-      :srcset="imageSrcset"
+      :image="image"
       :sizes="imageSizes"
-      :width="image.width"
-      :height="image.height"
       :alt="accessibleLabel"
       :loading="hero ? 'eager' : 'lazy'"
       :fetchpriority="hero ? 'high' : undefined"
-      decoding="async"
     />
     <div v-else class="image-placeholder" role="img" :aria-label="accessibleLabel">
       <span>{{ label }}</span>

@@ -7,6 +7,8 @@ import CaseStudyPage from '../pages/CaseStudyPage.vue'
 import HomePage from '../pages/HomePage.vue'
 import NotFoundPage from '../pages/NotFoundPage.vue'
 import PrivacyPage from '../pages/PrivacyPage.vue'
+import WorkSamplesPage from '../pages/WorkSamplesPage.vue'
+import { caseStudyRouteName, workSampleCaseStudyRouteName } from './caseStudyRoute'
 
 const siteName = 'Sarah Dulat-Boussaid'
 const defaultTitle = `${siteName} — Design Engineer`
@@ -45,7 +47,12 @@ function getSlug(route: RouteLocationNormalized) {
 function updatePageMetadata(route: RouteLocationNormalized) {
   const slug = getSlug(route)
   const caseStudy = slug ? getCaseStudy(slug) : undefined
-  const isNotFound = route.name === 'not-found' || (route.name === 'case-study' && !caseStudy)
+  const isCaseStudy =
+    route.name === caseStudyRouteName || route.name === workSampleCaseStudyRouteName
+  const isNotFound =
+    route.name === 'not-found' ||
+    route.name === 'work-samples-not-found' ||
+    (isCaseStudy && !caseStudy)
   const defaultImage = caseStudies[0]?.thumbnail
 
   let title = defaultTitle
@@ -54,7 +61,10 @@ function updatePageMetadata(route: RouteLocationNormalized) {
   let imageAlt = defaultImage?.alt
   let type = 'website'
 
-  if (route.name === 'about') {
+  if (route.name === 'work-samples') {
+    title = `Work Samples — ${siteName}`
+    description = 'Selected design and front-end engineering case studies by Sarah Dulat-Boussaid.'
+  } else if (route.name === 'about' || route.name === 'work-samples-about') {
     title = `About — ${siteName}`
     description =
       'Learn about Sarah Dulat-Boussaid’s experience across product design, front-end engineering, design systems, accessibility, and interaction design.'
@@ -62,7 +72,7 @@ function updatePageMetadata(route: RouteLocationNormalized) {
     title = `Privacy Policy — ${siteName}`
     description =
       'Learn how this portfolio handles website hosting data, optional analytics, consent preferences, and privacy rights.'
-  } else if (caseStudy) {
+  } else if (isCaseStudy && caseStudy) {
     title = `${caseStudy.title} Case Study — ${siteName}`
     description = caseStudy.summary
     image = caseStudy.thumbnail?.image.src ?? image
@@ -120,9 +130,34 @@ const router = createRouter({
     },
     {
       path: '/case-studies/:slug',
-      name: 'case-study',
+      name: caseStudyRouteName,
       component: CaseStudyPage,
       props: true,
+    },
+    {
+      path: '/work-samples',
+      meta: { workSamples: true },
+      children: [
+        { path: '', name: 'work-samples', component: WorkSamplesPage },
+        {
+          path: 'about',
+          name: 'work-samples-about',
+          component: AboutPage,
+          props: { workSamples: true },
+        },
+        {
+          path: 'case-studies/:slug',
+          name: workSampleCaseStudyRouteName,
+          component: CaseStudyPage,
+          props: (route) => ({ slug: route.params.slug, workSamples: true }),
+        },
+        {
+          path: ':pathMatch(.*)*',
+          name: 'work-samples-not-found',
+          component: NotFoundPage,
+          props: { workSamples: true },
+        },
+      ],
     },
     {
       path: '/:pathMatch(.*)*',
@@ -141,7 +176,7 @@ const router = createRouter({
 
 router.afterEach((route) => {
   updatePageMetadata(route)
-  trackPageView(route.fullPath)
+  if (!route.meta.workSamples) trackPageView(route.fullPath)
 })
 
 export default router

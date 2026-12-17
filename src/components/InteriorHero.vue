@@ -11,6 +11,7 @@ export default defineComponent({
     InteriorPageHeader,
   },
   props: {
+    workSamples: Boolean,
     labelledby: {
       type: String,
       required: true,
@@ -22,7 +23,7 @@ export default defineComponent({
 <template>
   <section class="interior-hero" :aria-labelledby="labelledby">
     <AmbientGlow />
-    <InteriorPageHeader />
+    <InteriorPageHeader :work-samples="workSamples" />
     <div class="interior-hero__content">
       <slot />
     </div>

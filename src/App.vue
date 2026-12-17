@@ -16,7 +16,7 @@ export default defineComponent({
 <template>
   <div class="site-shell">
     <RouterView />
-    <AnalyticsConsent />
+    <AnalyticsConsent v-if="!$route.meta.workSamples" />
   </div>
 </template>
 

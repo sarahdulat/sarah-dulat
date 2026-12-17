@@ -1,13 +1,16 @@
 <script lang="ts">
 import { defineComponent, type PropType } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
 
 import type { ProjectThumbnail } from '../types/caseStudy'
 import PortfolioLink from './PortfolioLink.vue'
+import ResponsiveImage from './ResponsiveImage.vue'
 
 export default defineComponent({
   name: 'ProjectCard',
   components: {
     PortfolioLink,
+    ResponsiveImage,
   },
   props: {
     title: {
@@ -20,7 +23,11 @@ export default defineComponent({
     },
     href: {
       type: String,
-      required: true,
+      default: undefined,
+    },
+    to: {
+      type: [String, Object] as PropType<RouteLocationRaw>,
+      default: undefined,
     },
     linkLabel: {
       type: String,
@@ -40,17 +47,12 @@ export default defineComponent({
 
 <template>
   <article class="project-card">
-    <img
+    <ResponsiveImage
       v-if="thumbnail"
       class="project-media project-thumbnail"
-      :src="thumbnail.image.src"
-      :srcset="thumbnail.image.srcset.map((source) => `${source.src} ${source.width}w`).join(', ')"
+      :image="thumbnail.image"
       sizes="(max-width: 768px) calc(100vw - 48px), 624px"
-      :width="thumbnail.image.width"
-      :height="thumbnail.image.height"
       :alt="thumbnail.alt"
-      loading="lazy"
-      decoding="async"
     />
     <div
       v-else
@@ -65,6 +67,7 @@ export default defineComponent({
     <PortfolioLink
       class="project-link"
       :href="href"
+      :to="to"
       variant="utility"
       :icon="external ? 'external' : 'arrow'"
       :external="external"

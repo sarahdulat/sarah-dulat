@@ -1,16 +1,24 @@
 <script lang="ts">
 import type { PropType } from 'vue'
 import { defineComponent } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 type LinkVariant = 'nav' | 'cta' | 'utility'
 type LinkIcon = 'none' | 'arrow' | 'external'
 
 export default defineComponent({
   name: 'PortfolioLink',
+  setup() {
+    return { RouterLink }
+  },
   emits: ['click'],
   props: {
     href: {
       type: String,
+      default: undefined,
+    },
+    to: {
+      type: [String, Object] as PropType<RouteLocationRaw>,
       default: undefined,
     },
     variant: {
@@ -57,11 +65,12 @@ export default defineComponent({
       >↗︎</span
     >
   </button>
-  <a
+  <component
     v-else
+    :is="to ? RouterLink : 'a'"
     class="portfolio-link"
     :class="`portfolio-link--${variant}`"
-    :href="href"
+    v-bind="to ? { to } : { href }"
     :target="external ? '_blank' : undefined"
     :rel="external ? 'noopener noreferrer' : undefined"
     :aria-label="ariaLabel"
@@ -76,7 +85,7 @@ export default defineComponent({
       aria-hidden="true"
       >↗︎</span
     >
-  </a>
+  </component>
 </template>
 
 <style scoped>

@@ -13,6 +13,7 @@ export default defineComponent({
     NotFoundPage,
   },
   props: {
+    workSamples: Boolean,
     slug: {
       type: String,
       required: true,
@@ -33,6 +34,11 @@ export default defineComponent({
 </script>
 
 <template>
-  <CaseStudyTemplate v-if="caseStudy" :case-study="caseStudy" :next-project="nextProject" />
-  <NotFoundPage v-else />
+  <CaseStudyTemplate
+    v-if="caseStudy"
+    :case-study="caseStudy"
+    :next-project="nextProject"
+    :work-samples="workSamples"
+  />
+  <NotFoundPage v-else :work-samples="workSamples" />
 </template>

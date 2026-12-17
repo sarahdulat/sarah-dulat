@@ -9,6 +9,31 @@ import portrait800 from '../assets/about/portrait-800.webp'
 import ContactSection from '../components/ContactSection.vue'
 import InteriorHero from '../components/InteriorHero.vue'
 import PortfolioLink from '../components/PortfolioLink.vue'
+import ResponsiveImage from '../components/ResponsiveImage.vue'
+import type { ResponsiveImage as ImageData } from '../types/caseStudy'
+
+const mountainsImage: ImageData = {
+  src: mountains1200,
+  srcset: [
+    { src: mountains480, width: 480 },
+    { src: mountains800, width: 800 },
+    { src: mountains1200, width: 1200 },
+  ],
+  width: 1200,
+  height: 1600,
+}
+
+const portraitImage: ImageData = {
+  src: portrait800,
+  srcset: [
+    { src: portrait480, width: 480 },
+    { src: portrait800, width: 800 },
+  ],
+  width: 800,
+  height: 1200,
+}
+
+const photoSizes = '(max-width: 768px) 100vw, 32vw'
 
 export default defineComponent({
   name: 'AboutPage',
@@ -16,21 +41,18 @@ export default defineComponent({
     ContactSection,
     InteriorHero,
     PortfolioLink,
+    ResponsiveImage,
   },
-  data() {
-    return {
-      mountains1200,
-      mountainsSrcset: `${mountains480} 480w, ${mountains800} 800w, ${mountains1200} 1200w`,
-      portrait800,
-      portraitSrcset: `${portrait480} 480w, ${portrait800} 800w`,
-    }
+  props: { workSamples: Boolean },
+  setup() {
+    return { mountainsImage, portraitImage, photoSizes }
   },
 })
 </script>
 
 <template>
   <main id="top" class="about-page">
-    <InteriorHero labelledby="about-title">
+    <InteriorHero labelledby="about-title" :work-samples="workSamples">
       <p class="section-label">About</p>
       <h1 id="about-title">Design and engineering, together.</h1>
       <p class="about-description">
@@ -58,8 +80,11 @@ export default defineComponent({
               still one of my favorite things about development.
             </p>
             <figure class="about-figure about-figure--portrait">
-              <img :src="portrait800" :srcset="portraitSrcset" sizes="(max-width: 768px) 100vw, 32vw" width="800"
-                height="1200" loading="lazy" alt="Sarah Dulat-Boussaid seated indoors" />
+              <ResponsiveImage
+                :image="portraitImage"
+                :sizes="photoSizes"
+                alt="Sarah Dulat-Boussaid seated indoors"
+              />
             </figure>
             <p>
               I’m a first-generation American, born and raised in Chicago. I studied Art &amp; Art
@@ -69,7 +94,8 @@ export default defineComponent({
             <p>
               After college, I moved to New York City, where I spent nine years building my career.
               I started in graphic and production design before completing a coding bootcamp in 2016
-              and landing my first professional front-end development role at <a href="https://octus.com/">Reorg</a>
+              and landing my first professional front-end development role at
+              <a href="https://octus.com/">Reorg</a>
               (now Octus).
             </p>
             <p>
@@ -99,9 +125,14 @@ export default defineComponent({
             have strong opinions, but I believe good ideas should hold up to scrutiny, including my
             own. I welcome thoughtful feedback and ground my design decisions in user needs,
             evidence, and established principles like those found in
-            <PortfolioLink href="https://lawsofux.com/" variant="utility" external
-              aria-label="Laws of UX (opens in a new tab)">
-              Laws of UX</PortfolioLink>.
+            <PortfolioLink
+              href="https://lawsofux.com/"
+              variant="utility"
+              external
+              aria-label="Laws of UX (opens in a new tab)"
+            >
+              Laws of UX</PortfolioLink
+            >.
           </p>
           <p>
             The work is about more than completing a ticket. Design consistency, intuitive user
@@ -135,8 +166,11 @@ export default defineComponent({
             </p>
           </div>
           <figure class="about-figure about-figure--travel">
-            <img :src="mountains1200" :srcset="mountainsSrcset" sizes="(max-width: 768px) 100vw, 32vw" width="1200"
-              height="1600" loading="lazy" alt="Sarah at a mountain viewpoint at sunset" />
+            <ResponsiveImage
+              :image="mountainsImage"
+              :sizes="photoSizes"
+              alt="Sarah at a mountain viewpoint at sunset"
+            />
           </figure>
         </div>
       </section>
@@ -163,7 +197,7 @@ export default defineComponent({
       </div>
     </section>
 
-    <ContactSection />
+    <ContactSection v-if="!workSamples" />
   </main>
 </template>
 

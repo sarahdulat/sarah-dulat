@@ -1,6 +1,8 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import App from '../App.vue'
 import AnalyticsConsent from '../components/AnalyticsConsent.vue'
 import ContactSection from '../components/ContactSection.vue'
 import AboutPage from '../pages/AboutPage.vue'
@@ -8,16 +10,84 @@ import CaseStudyPage from '../pages/CaseStudyPage.vue'
 import HomePage from '../pages/HomePage.vue'
 import NotFoundPage from '../pages/NotFoundPage.vue'
 import PrivacyPage from '../pages/PrivacyPage.vue'
+import portfolioRouter from '../router'
+
+const router = createRouter({
+  history: createMemoryHistory(),
+  routes: portfolioRouter.options.routes,
+})
+
+describe('work samples', () => {
+  it('keeps navigation within the contact-free work samples routes', async () => {
+    const samplesRouter = createRouter({
+      history: createMemoryHistory(),
+      routes: portfolioRouter.options.routes,
+    })
+    await samplesRouter.push('/work-samples')
+    const wrapper = mount(App, { global: { plugins: [samplesRouter] } })
+
+    const expectSamplesNavigation = () => {
+      expect(wrapper.find('footer').exists()).toBe(false)
+      expect(wrapper.find('a[href^="mailto:"]').exists()).toBe(false)
+      expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+      expect(
+        wrapper
+          .findAll('a[href^="/"]')
+          .every((link) => link.attributes('href')?.startsWith('/work-samples')),
+      ).toBe(true)
+    }
+
+    expect(wrapper.get('h1').text()).toBe('Work samples')
+    expect(wrapper.findAll('.project-link')).toHaveLength(2)
+    expectSamplesNavigation()
+
+    await samplesRouter.push('/work-samples/about')
+    expect(wrapper.get('h1').text()).toBe('Design and engineering, together.')
+    expectSamplesNavigation()
+
+    await samplesRouter.push('/work-samples/case-studies/the-skin-routine')
+    expect(wrapper.get('h1').text()).toBe('The Skin Routine')
+    expect(wrapper.get('.next-project-link').attributes('href')).toBe(
+      '/work-samples/case-studies/jest-halny',
+    )
+    expect(wrapper.find('a[href="https://www.theskinroutine.com"]').exists()).toBe(false)
+    expectSamplesNavigation()
+
+    await samplesRouter.push('/work-samples/case-studies/jest-halny')
+    expect(wrapper.get('h1').text()).toBe('Is it Halny?')
+    expect(wrapper.get('.next-project-link').attributes('href')).toBe(
+      '/work-samples/case-studies/the-skin-routine',
+    )
+    expectSamplesNavigation()
+
+    for (const path of ['/work-samples/case-studies/missing', '/work-samples/missing']) {
+      await samplesRouter.push(path)
+      expect(wrapper.get('h1').text()).toBe('Page not found.')
+      expectSamplesNavigation()
+    }
+
+    await samplesRouter.push('/about')
+    expect(wrapper.get('footer').text()).toContain('hello@sarahdulat.com')
+    wrapper.unmount()
+  })
+})
+const withRouter = { global: { plugins: [router] } }
+
+beforeAll(async () => {
+  await router.push('/')
+})
 
 describe('portfolio home', () => {
   it('renders the homepage content and both projects', () => {
-    const wrapper = mount(HomePage)
+    const wrapper = mount(HomePage, withRouter)
     const thumbnails = wrapper.findAll('.project-thumbnail')
 
     expect(wrapper.get('h1').text()).toContain(
       'Sarah Dulat-Boussaid — Design Engineer. I design what I build.',
     )
     expect(wrapper.findAll('.project-card')).toHaveLength(2)
+    expect(wrapper.get('#work').attributes('aria-labelledby')).toBe('work-heading')
+    expect(wrapper.get('h2#work-heading').text()).toBe('Selected work')
     expect(thumbnails).toHaveLength(2)
     expect(thumbnails[0]!.attributes('alt')).toContain('cost and time commitment')
     expect(thumbnails[1]!.attributes('alt')).toContain('maybe result')
@@ -27,7 +97,7 @@ describe('portfolio home', () => {
   })
 
   it('links the primary navigation to homepage sections', () => {
-    const wrapper = mount(HomePage)
+    const wrapper = mount(HomePage, withRouter)
     const navigationLinks = wrapper.findAll('nav a')
 
     expect(navigationLinks.map((link) => link.attributes('href'))).toEqual([
@@ -41,7 +111,7 @@ describe('portfolio home', () => {
   })
 
   it('gives every homepage content link a real destination', () => {
-    const wrapper = mount(HomePage)
+    const wrapper = mount(HomePage, withRouter)
     const contentLinks = wrapper.findAll('.project-link, .about-section .portfolio-link')
 
     expect(contentLinks).toHaveLength(3)
@@ -52,7 +122,7 @@ describe('portfolio home', () => {
   })
 
   it('uses normalized link variants throughout the page', () => {
-    const wrapper = mount(HomePage)
+    const wrapper = mount(HomePage, withRouter)
 
     expect(wrapper.findAll('.portfolio-link--nav')).toHaveLength(3)
     expect(wrapper.findAll('.portfolio-link--cta')).toHaveLength(0)
@@ -60,7 +130,7 @@ describe('portfolio home', () => {
   })
 
   it('places the outlined initials on the page background', () => {
-    const wrapper = mount(HomePage)
+    const wrapper = mount(HomePage, withRouter)
 
     expect(wrapper.findAll('.ambient-glow--iridescent')).toHaveLength(1)
     expect(wrapper.find('.hero-background.ambient-glow--iridescent').exists()).toBe(true)
@@ -74,7 +144,7 @@ describe('portfolio home', () => {
       configurable: true,
       value: { writeText },
     })
-    const wrapper = mount(HomePage)
+    const wrapper = mount(HomePage, withRouter)
 
     expect(wrapper.find('a[href="https://www.linkedin.com/in/sarahdulat/"]').exists()).toBe(true)
     expect(wrapper.find('a[href="/SarahDulat-Resume.pdf"]').exists()).toBe(true)
@@ -188,6 +258,7 @@ describe('portfolio home', () => {
 
   it('renders the Skin Routine case study with responsive images and placeholders', () => {
     const wrapper = mount(CaseStudyPage, {
+      ...withRouter,
       props: { slug: 'the-skin-routine' },
     })
 
@@ -202,6 +273,7 @@ describe('portfolio home', () => {
     expect(wrapper.get('.project-image').attributes('srcset')).toContain('640w')
     expect(wrapper.get('.project-image').attributes('srcset')).toContain('2560w')
     expect(wrapper.get('.project-image').attributes('loading')).toBe('eager')
+    expect(wrapper.get('.project-image').attributes('fetchpriority')).toBe('high')
     expect(
       wrapper
         .findAll('.project-image')
@@ -216,6 +288,7 @@ describe('portfolio home', () => {
 
   it('cycles from the second case study back to the first project', () => {
     const wrapper = mount(CaseStudyPage, {
+      ...withRouter,
       props: { slug: 'jest-halny' },
     })
 
@@ -241,8 +314,9 @@ describe('portfolio home', () => {
   })
 
   it('renders a useful not-found page for unknown routes and case studies', () => {
-    const pageWrapper = mount(NotFoundPage)
+    const pageWrapper = mount(NotFoundPage, withRouter)
     const caseStudyWrapper = mount(CaseStudyPage, {
+      ...withRouter,
       props: { slug: 'missing-project' },
     })
 

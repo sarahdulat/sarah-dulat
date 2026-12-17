@@ -10,13 +10,21 @@ export default defineComponent({
     PortfolioLink,
     PrimaryNavigation,
   },
+  props: { workSamples: Boolean },
 })
 </script>
 
 <template>
   <header class="page-header">
-    <PortfolioLink class="brand-link" href="/" variant="nav">Sarah Dulat-Boussaid</PortfolioLink>
-    <PrimaryNavigation compact />
+    <PortfolioLink class="brand-link" :href="workSamples ? '/work-samples' : '/'" variant="nav">
+      Sarah Dulat-Boussaid
+    </PortfolioLink>
+    <PrimaryNavigation
+      compact
+      :work-href="workSamples ? '/work-samples' : undefined"
+      :about-href="workSamples ? '/work-samples/about' : undefined"
+      :show-contact="!workSamples"
+    />
   </header>
 </template>
 

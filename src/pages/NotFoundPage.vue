@@ -4,6 +4,8 @@ import { defineComponent } from 'vue'
 import ContactSection from '../components/ContactSection.vue'
 import InteriorHero from '../components/InteriorHero.vue'
 import PortfolioLink from '../components/PortfolioLink.vue'
+import { caseStudies } from '../content/caseStudies'
+import { caseStudyRoute } from '../router/caseStudyRoute'
 
 export default defineComponent({
   name: 'NotFoundPage',
@@ -12,12 +14,16 @@ export default defineComponent({
     InteriorHero,
     PortfolioLink,
   },
+  props: { workSamples: Boolean },
+  setup() {
+    return { caseStudies, caseStudyRoute }
+  },
 })
 </script>
 
 <template>
   <main id="top" class="not-found-page">
-    <InteriorHero labelledby="not-found-title">
+    <InteriorHero labelledby="not-found-title" :work-samples="workSamples">
       <p class="section-label">Error 404</p>
       <h1 id="not-found-title">Page not found.</h1>
       <p class="not-found-description">
@@ -25,17 +31,22 @@ export default defineComponent({
         of my case studies.
       </p>
       <div class="not-found-links" aria-label="Suggested pages">
-        <PortfolioLink href="/" variant="utility" icon="arrow">Return home</PortfolioLink>
-        <PortfolioLink href="/case-studies/the-skin-routine" variant="utility" icon="arrow">
-          The Skin Routine
+        <PortfolioLink :href="workSamples ? '/work-samples' : '/'" variant="utility" icon="arrow">
+          {{ workSamples ? 'Return to work samples' : 'Return home' }}
         </PortfolioLink>
-        <PortfolioLink href="/case-studies/jest-halny" variant="utility" icon="arrow">
-          Is it Halny?
+        <PortfolioLink
+          v-for="caseStudy in caseStudies"
+          :key="caseStudy.slug"
+          :to="caseStudyRoute(caseStudy.slug, workSamples)"
+          variant="utility"
+          icon="arrow"
+        >
+          {{ caseStudy.title }}
         </PortfolioLink>
       </div>
     </InteriorHero>
 
-    <ContactSection />
+    <ContactSection v-if="!workSamples" />
   </main>
 </template>
 
