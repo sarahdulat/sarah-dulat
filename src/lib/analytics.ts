@@ -15,7 +15,7 @@ export function openAnalyticsPreferences() {
 
 declare global {
   interface Window {
-    dataLayer?: unknown[][]
+    dataLayer?: IArguments[]
     gtag?: (...args: unknown[]) => void
   }
 }
@@ -67,8 +67,10 @@ function initializeDataLayer() {
   window.dataLayer = window.dataLayer || []
   window.gtag =
     window.gtag ||
-    function (...args: unknown[]) {
-      window.dataLayer?.push(args)
+    function () {
+      // Match the command format used by Google's installation snippet.
+      // eslint-disable-next-line prefer-rest-params
+      window.dataLayer?.push(arguments)
     }
 }
 
@@ -81,14 +83,14 @@ export function loadAnalytics() {
   initializeDataLayer()
 
   if (!document.getElementById(analyticsScriptId)) {
+    window.gtag?.('set', 'send_page_view', false)
+    window.gtag?.('js', new Date())
+
     const script = document.createElement('script')
     script.id = analyticsScriptId
     script.async = true
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${ANALYTICS_MEASUREMENT_ID}`
+    script.src = `https://www.googletagmanager.com/gtm.js?id=${ANALYTICS_MEASUREMENT_ID}`
     document.head.appendChild(script)
-
-    window.gtag?.('js', new Date())
-    window.gtag?.('config', ANALYTICS_MEASUREMENT_ID, { send_page_view: false })
   }
 }
 
@@ -99,6 +101,7 @@ export function trackPageView(path: string) {
 
   loadAnalytics()
   window.gtag?.('event', 'page_view', {
+    send_to: ANALYTICS_MEASUREMENT_ID,
     page_location: window.location.href,
     page_path: path,
     page_title: document.title,

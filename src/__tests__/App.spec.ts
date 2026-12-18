@@ -189,9 +189,15 @@ describe('portfolio home', () => {
     await wrapper.get('.portfolio-preferences__button--primary').trigger('click')
 
     expect(window.localStorage.getItem('analytics-consent')).toBe('granted')
-    expect(document.getElementById('google-analytics-script')?.getAttribute('src')).toContain(
-      'G-ZZ6FNTXG7H',
+    expect(document.getElementById('google-analytics-script')?.getAttribute('src')).toBe(
+      'https://www.googletagmanager.com/gtm.js?id=G-ZZ6FNTXG7H',
     )
+    const commands = window.dataLayer?.map((command) => Array.from(command))
+    expect(commands?.slice(-3)).toEqual([
+      ['set', 'send_page_view', false],
+      ['js', expect.any(Date)],
+      ['event', 'page_view', expect.objectContaining({ send_to: 'G-ZZ6FNTXG7H' })],
+    ])
     wrapper.unmount()
     document.getElementById('google-analytics-script')?.remove()
   })
