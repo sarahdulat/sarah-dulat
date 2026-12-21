@@ -43,29 +43,12 @@ export default defineComponent({
 }
 
 h1 {
-  --headline-fade: 56px;
-  position: relative;
   max-width: 1160px;
   margin: 0;
   font-size: var(--font-hero);
   font-weight: var(--font-weight-hero);
   letter-spacing: var(--letter-spacing-hero);
   line-height: var(--line-height-hero);
-}
-
-h1::before {
-  position: absolute;
-  top: calc(-1 * var(--hero-top-padding));
-  bottom: calc(-1 * var(--headline-fade));
-  left: calc(-1 * var(--page-padding));
-  z-index: -1;
-  width: 100vw;
-  background: linear-gradient(
-    var(--color-background) calc(100% - var(--headline-fade)),
-    transparent
-  );
-  pointer-events: none;
-  content: '';
 }
 
 @media (max-width: 768px) {

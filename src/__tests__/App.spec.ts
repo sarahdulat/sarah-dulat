@@ -133,9 +133,28 @@ describe('portfolio home', () => {
     const wrapper = mount(HomePage, withRouter)
 
     expect(wrapper.findAll('.ambient-glow--iridescent')).toHaveLength(1)
-    expect(wrapper.find('.hero-background.ambient-glow--iridescent').exists()).toBe(true)
+    expect(wrapper.find('.home-page > .home-background.ambient-glow--iridescent').exists()).toBe(
+      true,
+    )
     expect(wrapper.find('.hero .ambient-glow').exists()).toBe(false)
     expect(wrapper.find('footer .ambient-glow').exists()).toBe(false)
+  })
+
+  it('activates only the initial on the mouse side of the viewport', () => {
+    const wrapper = mount(HomePage, withRouter)
+    const home = wrapper.get('.home-page').element
+    const background = wrapper.get('.home-background').element as HTMLElement
+    vi.spyOn(background, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1200, 900))
+
+    home.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: 900 }))
+    expect(background.dataset.activeContour).toBe('mirrored-b')
+
+    home.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', clientX: 300 }))
+    expect(background.dataset.activeContour).toBe('d')
+
+    home.dispatchEvent(new PointerEvent('pointerleave'))
+    expect(background.dataset.activeContour).toBeUndefined()
+    wrapper.unmount()
   })
 
   it('provides useful secondary footer actions', async () => {

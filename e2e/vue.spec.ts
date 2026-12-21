@@ -44,3 +44,57 @@ test('reopens analytics preferences from the footer', async ({ page }) => {
   await page.getByRole('button', { name: 'Analytics settings' }).click()
   await expect(dialog).toBeVisible()
 })
+
+test('keeps the DB artwork fixed behind the homepage as it scrolls', async ({ page }) => {
+  await page.goto('/')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const background = page.locator('.home-background')
+  const work = page.locator('#work')
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 720 },
+  ]) {
+    await page.setViewportSize(viewport)
+    await expect(background).toHaveCSS('position', 'fixed')
+    await work.scrollIntoViewIfNeeded()
+    expect(await background.boundingBox()).toEqual({ x: 0, y: 0, ...viewport })
+
+    for (const contour of await background.locator('.contour').all()) {
+      const box = await contour.boundingBox()
+      expect(box?.y).toBeLessThan(0)
+      expect(box!.y + box!.height).toBeGreaterThan(viewport.height)
+    }
+  }
+})
+
+test('ripples only the outline on the hovered side', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/')
+  const outlineLengths = () =>
+    page
+      .locator('.home-background .contour-band--lavender')
+      .evaluateAll((paths) => paths.map((path) => (path as SVGPathElement).getTotalLength()))
+
+  const [restingB, restingD] = await outlineLengths()
+  await page.mouse.move(900, 370)
+  await expect
+    .poll(
+      async () => {
+        const [b, d] = await outlineLengths()
+        return b !== restingB && d === restingD
+      },
+      { intervals: [50, 100] },
+    )
+    .toBe(true)
+
+  const animation = page.locator('.contour-mirrored-b .contour-band--lavender animate')
+  await expect(animation).toHaveAttribute('values', /^M/)
+  const firstFrames = await animation.getAttribute('values')
+  await expect(animation).toHaveAttribute('dur', '1650ms')
+  await expect.poll(outlineLengths).toEqual([restingB, restingD])
+
+  await page.mouse.move(900, 700)
+  await expect(animation).not.toHaveAttribute('values', firstFrames!)
+})

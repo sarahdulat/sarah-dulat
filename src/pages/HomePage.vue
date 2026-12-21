@@ -21,10 +21,8 @@ export default defineComponent({
 
 <template>
   <main id="top" class="home-page">
-    <div class="hero-stage">
-      <AmbientGlow class="hero-background" variant="iridescent" />
-      <HeroSection />
-    </div>
+    <AmbientGlow class="home-background" variant="iridescent" />
+    <HeroSection />
     <SelectedWork />
     <AboutSection />
     <ContactSection />
@@ -34,9 +32,5 @@ export default defineComponent({
 <style scoped>
 .home-page {
   isolation: isolate;
-}
-
-.hero-stage {
-  position: relative;
 }
 </style>

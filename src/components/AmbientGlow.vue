@@ -2,6 +2,8 @@
 import type { PropType } from 'vue'
 import { defineComponent } from 'vue'
 
+import { outlineRipple, rippleDurationMs } from '../lib/outlineRipple'
+
 type GlowVariant = 'filled' | 'iridescent'
 
 const heroContours = [
@@ -17,11 +19,12 @@ const heroContours = [
   },
 ]
 const colorBands = ['gold', 'coral', 'lavender']
+const rippleEnds = new WeakMap<SVGPathElement, number>()
 
 export default defineComponent({
   name: 'AmbientGlow',
   setup() {
-    return { colorBands, heroContours }
+    return { colorBands, heroContours, rippleDurationMs }
   },
   props: {
     variant: {
@@ -45,19 +48,48 @@ export default defineComponent({
     moveContours(event: PointerEvent) {
       if (event.pointerType !== 'mouse') return
 
-      const host = event.currentTarget as HTMLElement
-      const { left, top, width, height } = host.getBoundingClientRect()
+      const background = this.$el as HTMLElement
+      const { left, top, width, height } = background.getBoundingClientRect()
       const x = (event.clientX - left) / width
       const y = (event.clientY - top) / height - 0.5
-      const style = (this.$el as HTMLElement).style
+      const { style } = background
+      const activeContour = x < 0.5 ? 'd' : 'mirrored-b'
+      const previousY = Number(style.getPropertyValue('--pointer-y'))
 
+      if (
+        (background.dataset.activeContour !== activeContour ||
+          Math.floor(previousY * 4) !== Math.floor(y * 4)) &&
+        window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
+      ) {
+        this.rippleContour(background, activeContour, event)
+      }
+
+      background.dataset.activeContour = activeContour
       style.setProperty('--pointer-x', String(x))
       style.setProperty('--pointer-y', String(y))
     },
+    rippleContour(background: HTMLElement, activeContour: string, event: PointerEvent) {
+      const contour = background.querySelector(`.contour-${activeContour}`)
+      const path = contour?.querySelector('path')
+      const now = performance.now()
+      if (!contour || !path || now < (rippleEnds.get(path) ?? 0)) return
+
+      const frames = outlineRipple(
+        path,
+        { x: event.clientX, y: event.clientY },
+        activeContour === 'd' ? 1 : -1,
+      )
+      if (!frames) return
+
+      rippleEnds.set(path, now + rippleDurationMs)
+      for (const ripple of contour.querySelectorAll<SVGAnimateElement>('animate')) {
+        ripple.setAttribute('values', frames)
+        ripple.beginElement()
+      }
+    },
     resetContours() {
-      const style = (this.$el as HTMLElement).style
-      style.removeProperty('--pointer-x')
-      style.removeProperty('--pointer-y')
+      const background = this.$el as HTMLElement
+      delete background.dataset.activeContour
     },
   },
 })
@@ -83,7 +115,14 @@ export default defineComponent({
           :key="band"
           :class="`contour-band--${band}`"
           :d="contour.outline"
-        />
+        >
+          <animate
+            attributeName="d"
+            begin="indefinite"
+            :dur="`${rippleDurationMs}ms`"
+            restart="whenNotActive"
+          />
+        </path>
       </svg>
     </template>
     <template v-else>
@@ -109,14 +148,19 @@ export default defineComponent({
 }
 
 .ambient-glow--iridescent {
+  position: fixed;
   inset: 0;
+  overflow: clip;
+  opacity: 0.5;
 }
 
 .contour {
   --band-width: clamp(17px, 2.3vw, 30px);
   --contour-peek: clamp(105px, 14vw, 240px);
   position: absolute;
+  top: -8%;
   width: var(--contour-width);
+  height: 116%;
   overflow: visible;
   fill: none;
   transform: rotate(var(--contour-angle));
@@ -149,18 +193,14 @@ export default defineComponent({
 .contour-mirrored-b {
   --contour-angle: -8deg;
   --contour-width: min(82%, 1240px);
-  top: 37%;
   right: calc(var(--contour-peek) - var(--contour-width));
-  height: clamp(340px, 65svh, 610px);
   transform-origin: left center;
 }
 
 .contour-d {
   --contour-angle: 11deg;
   --contour-width: min(68%, 1040px);
-  bottom: -18%;
   left: calc(var(--contour-peek) - var(--contour-width));
-  height: clamp(300px, 56svh, 510px);
   opacity: 0.7;
   transform-origin: right center;
 }
@@ -173,15 +213,21 @@ export default defineComponent({
   }
 
   .contour-mirrored-b {
-    translate: calc((var(--pointer-x, 0.5) - 0.5) * 44px) calc(var(--pointer-y, 0) * 24px);
-    scale: calc(1 + (var(--pointer-x, 0.5) - 0.5) * 0.26) calc(1 + var(--pointer-y, 0) * 0.3);
     animation: contour-drift 30s ease-in-out infinite alternate;
   }
 
   .contour-d {
-    translate: calc((0.5 - var(--pointer-x, 0.5)) * 28px) calc(var(--pointer-y, 0) * -34px);
-    scale: calc(1 + var(--pointer-y, 0) * 0.28) calc(1 + (0.5 - var(--pointer-x, 0.5)) * 0.24);
     animation: contour-drift 36s ease-in-out infinite alternate-reverse;
+  }
+
+  [data-active-contour='mirrored-b'] .contour-mirrored-b {
+    translate: calc((var(--pointer-x, 0.5) - 0.5) * 44px) calc(var(--pointer-y, 0) * 24px);
+    scale: calc(1 + (var(--pointer-x, 0.5) - 0.5) * 0.12) calc(1 + var(--pointer-y, 0) * 0.14);
+  }
+
+  [data-active-contour='d'] .contour-d {
+    translate: calc((0.5 - var(--pointer-x, 0.5)) * 28px) calc(var(--pointer-y, 0) * -34px);
+    scale: calc(1 + var(--pointer-y, 0) * 0.14) calc(1 + (0.5 - var(--pointer-x, 0.5)) * 0.12);
   }
 }
 
@@ -253,14 +299,10 @@ export default defineComponent({
 
   .contour-mirrored-b {
     --contour-width: min(97%, 620px);
-    top: 46%;
-    height: clamp(245px, 87vw, 430px);
   }
 
   .contour-d {
     --contour-width: min(88%, 550px);
-    bottom: -23%;
-    height: clamp(220px, 74vw, 370px);
   }
 
   .ambient-glow--hero {
