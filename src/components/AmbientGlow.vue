@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { PropType } from 'vue'
-import { defineComponent } from 'vue'
+import { defineComponent, useId } from 'vue'
 
 import { outlineRipple, rippleDurationMs } from '../lib/outlineRipple'
 
@@ -18,13 +18,17 @@ const heroContours = [
       'M33 19 H98 C174 19 224 55 224 111 C224 169 175 205 98 205 H33 Q19 205 19 191 V33 Q19 19 33 19 Z',
   },
 ]
-const colorBands = ['gold', 'coral', 'lavender']
+const colorBands = [
+  { name: 'gold', blur: '9 3' },
+  { name: 'coral', blur: '3 1' },
+  { name: 'lavender', blur: '2 0.7' },
+]
 const rippleEnds = new WeakMap<SVGPathElement, number>()
 
 export default defineComponent({
   name: 'AmbientGlow',
   setup() {
-    return { colorBands, heroContours, rippleDurationMs }
+    return { colorBands, heroContours, rippleDurationMs, filterId: useId() }
   },
   props: {
     variant: {
@@ -37,11 +41,13 @@ export default defineComponent({
 
     const host = (this.$el as HTMLElement).parentElement
     host?.addEventListener('pointermove', this.moveContours)
+    host?.addEventListener('pointerup', this.tapContour)
     host?.addEventListener('pointerleave', this.resetContours)
   },
   beforeUnmount() {
     const host = (this.$el as HTMLElement).parentElement
     host?.removeEventListener('pointermove', this.moveContours)
+    host?.removeEventListener('pointerup', this.tapContour)
     host?.removeEventListener('pointerleave', this.resetContours)
   },
   methods: {
@@ -57,9 +63,8 @@ export default defineComponent({
       const previousY = Number(style.getPropertyValue('--pointer-y'))
 
       if (
-        (background.dataset.activeContour !== activeContour ||
-          Math.floor(previousY * 4) !== Math.floor(y * 4)) &&
-        window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches
+        background.dataset.activeContour !== activeContour ||
+        Math.floor(previousY * 4) !== Math.floor(y * 4)
       ) {
         this.rippleContour(background, activeContour, event)
       }
@@ -68,7 +73,17 @@ export default defineComponent({
       style.setProperty('--pointer-x', String(x))
       style.setProperty('--pointer-y', String(y))
     },
+    tapContour(event: PointerEvent) {
+      if (event.pointerType !== 'touch' || !event.isPrimary) return
+
+      const background = this.$el as HTMLElement
+      const { left, width } = background.getBoundingClientRect()
+      const activeContour = event.clientX < left + width / 2 ? 'd' : 'mirrored-b'
+      this.rippleContour(background, activeContour, event)
+    },
     rippleContour(background: HTMLElement, activeContour: string, event: PointerEvent) {
+      if (!window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches) return
+
       const contour = background.querySelector(`.contour-${activeContour}`)
       const path = contour?.querySelector('path')
       const now = performance.now()
@@ -110,11 +125,26 @@ export default defineComponent({
         viewBox="0 0 240 222"
         preserveAspectRatio="none"
       >
+        <defs>
+          <filter
+            v-for="band in colorBands"
+            :id="`${filterId}-${contour.name}-${band.name}`"
+            :key="band.name"
+            x="-40%"
+            y="-40%"
+            width="180%"
+            height="180%"
+            color-interpolation-filters="sRGB"
+          >
+            <feGaussianBlur :stdDeviation="band.blur" />
+          </filter>
+        </defs>
         <path
           v-for="band in colorBands"
-          :key="band"
-          :class="`contour-band--${band}`"
+          :key="band.name"
+          :class="`contour-band--${band.name}`"
           :d="contour.outline"
+          :filter="`url(#${filterId}-${contour.name}-${band.name})`"
         >
           <animate
             attributeName="d"
@@ -173,13 +203,11 @@ export default defineComponent({
 .contour-band--gold {
   stroke: #ffda83;
   stroke-width: calc(var(--band-width) * 4.25);
-  filter: blur(12px);
 }
 
 .contour-band--coral {
   stroke: #f3aa9f;
   stroke-width: calc(var(--band-width) * 2.75);
-  filter: blur(4px);
 }
 
 .contour-band--lavender {
@@ -187,7 +215,20 @@ export default defineComponent({
   stroke: #cbb9ee;
   stroke-width: calc(var(--band-width) * 1.15);
   paint-order: stroke fill;
-  filter: blur(3px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .contour-band--gold {
+    filter: blur(12px);
+  }
+
+  .contour-band--coral {
+    filter: blur(4px);
+  }
+
+  .contour-band--lavender {
+    filter: blur(3px);
+  }
 }
 
 .contour-mirrored-b {

@@ -98,3 +98,25 @@ test('ripples only the outline on the hovered side', async ({ page }) => {
   await page.mouse.move(900, 700)
   await expect(animation).not.toHaveAttribute('values', firstFrames!)
 })
+
+test.describe('DB artwork on touch screens', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+
+  test('uses SVG blur and ripples only the tapped side', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.goto('/')
+    const left = page.locator('.contour-d .contour-band--lavender')
+    const right = page.locator('.contour-mirrored-b .contour-band--lavender')
+    const leftAnimation = left.locator('animate')
+    const rightAnimation = right.locator('animate')
+
+    await expect(left).toHaveCSS('filter', /url\(.*-d-lavender/)
+    await page.touchscreen.tap(40, 400)
+    await expect(leftAnimation).toHaveAttribute('values', /^M/)
+    await expect(rightAnimation).not.toHaveAttribute('values', /^M/)
+
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.touchscreen.tap(350, 400)
+    await expect(rightAnimation).not.toHaveAttribute('values', /^M/)
+  })
+})
